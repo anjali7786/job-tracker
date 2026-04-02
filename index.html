@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Job Application Tracker — Anjali Gupta</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #F3F4F6; min-height: 100vh; padding: 20px 16px; color: #1F2937; }
+  .container { max-width: 1000px; margin: 0 auto; }
+  .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 12px; }
+  .header h1 { font-size: 24px; font-weight: 700; }
+  .header p { font-size: 13px; color: #6B7280; margin-top: 4px; }
+  .btn { border: none; padding: 10px 20px; border-radius: 8px; font-weight: 600; font-size: 14px; cursor: pointer; transition: opacity 0.2s; }
+  .btn:hover { opacity: 0.85; }
+  .btn-primary { background: #0D9488; color: #fff; }
+  .btn-secondary { background: #E5E7EB; color: #374151; }
+  .btn-sm { padding: 5px 10px; font-size: 12px; border-radius: 6px; font-weight: 500; }
+  .btn-edit { background: #EEF2FF; color: #4338CA; }
+  .btn-del { background: #FEF2F2; color: #DC2626; }
+  .btn-export { background: #ECFDF5; color: #065F46; }
+  .stats { display: flex; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; }
+  .stat-card { background: #fff; border-radius: 12px; padding: 14px 18px; flex: 1; min-width: 120px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); border-left: 4px solid; }
+  .stat-card .label { font-size: 11px; color: #6B7280; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+  .stat-card .value { font-size: 26px; font-weight: 700; color: #1F2937; margin-top: 2px; }
+  .card { background: #fff; border-radius: 12px; padding: 20px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); border: 1px solid #E5E7EB; }
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; }
+  label { font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 4px; display: block; }
+  input, select { width: 100%; padding: 9px 12px; border-radius: 8px; border: 1px solid #D1D5DB; font-size: 14px; outline: none; background: #F9FAFB; font-family: inherit; }
+  input:focus, select:focus { border-color: #0D9488; box-shadow: 0 0 0 2px rgba(13,148,136,0.15); }
+  .filters { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; align-items: center; }
+  .filters input, .filters select { max-width: 200px; flex: 1; }
+  .table-wrap { background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.06); border: 1px solid #E5E7EB; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  thead tr { background: #F9FAFB; border-bottom: 1px solid #E5E7EB; }
+  th { padding: 10px 14px; text-align: left; font-size: 11px; font-weight: 600; color: #6B7280; text-transform: uppercase; letter-spacing: 0.5px; }
+  td { padding: 12px 14px; }
+  tbody tr { border-bottom: 1px solid #F3F4F6; }
+  tbody tr:nth-child(even) { background: #FAFAFA; }
+  tbody tr:hover { background: #F0FDFA; }
+  .company-link { color: #0D9488; text-decoration: none; font-weight: 600; }
+  .company-link:hover { text-decoration: underline; }
+  .company-name { font-weight: 600; color: #1F2937; }
+  .status-select { border: none; border-radius: 99px; padding: 4px 10px; font-size: 12px; font-weight: 600; cursor: pointer; outline: none; -webkit-appearance: none; appearance: none; }
+  .notes-cell { color: #6B7280; font-size: 13px; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .date-cell { color: #6B7280; font-size: 13px; }
+  .actions { display: flex; gap: 6px; }
+  .empty { padding: 40px; text-align: center; color: #9CA3AF; }
+  .empty .icon { font-size: 36px; margin-bottom: 8px; }
+  .footer { text-align: center; margin-top: 16px; font-size: 12px; color: #9CA3AF; }
+  .form-actions { display: flex; gap: 10px; margin-top: 16px; }
+  .header-actions { display: flex; gap: 8px; }
+  .hidden { display: none; }
+  @media (max-width: 640px) {
+    .filters input, .filters select { max-width: 100%; }
+    .header { flex-direction: column; align-items: flex-start; }
+    .header-actions { width: 100%; }
+    .header-actions .btn { flex: 1; text-align: center; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <!-- Header -->
+  <div class="header">
+    <div>
+      <h1>Job Application Tracker</h1>
+      <p>Track your applications, interviews, and offers</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-export btn-sm" onclick="exportCSV()" title="Export as CSV">📥 Export CSV</button>
+      <button class="btn btn-primary" id="toggleFormBtn" onclick="toggleForm()">+ Add Application</button>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats">
+    <div class="stat-card" style="border-color:#3B82F6"><div class="label">Total Applied</div><div class="value" id="statTotal">0</div></div>
+    <div class="stat-card" style="border-color:#0D9488"><div class="label">Active</div><div class="value" id="statActive">0</div></div>
+    <div class="stat-card" style="border-color:#D97706"><div class="label">Interviews</div><div class="value" id="statInterviews">0</div></div>
+    <div class="stat-card" style="border-color:#10B981"><div class="label">Offers</div><div class="value" id="statOffers">0</div></div>
+  </div>
+
+  <!-- Form -->
+  <div class="card hidden" id="formCard">
+    <h3 id="formTitle" style="margin-bottom:16px;font-size:16px;">New Application</h3>
+    <div class="form-grid">
+      <div><label>Company *</label><input id="fCompany" placeholder="e.g. Google"></div>
+      <div><label>Role</label>
+        <select id="fRole"><option>SDE</option><option selected>MLE</option><option>Data Scientist</option><option>Research</option><option>Other</option></select>
+      </div>
+      <div><label>Status</label>
+        <select id="fStatus"><option>Applied</option><option>OA</option><option>Phone Screen</option><option>Interview</option><option>Offer</option><option>Rejected</option><option>Ghosted</option></select>
+      </div>
+      <div><label>Date Applied</label><input type="date" id="fDate"></div>
+      <div><label>Job Link</label><input id="fLink" placeholder="https://..."></div>
+      <div><label>Notes</label><input id="fNotes" placeholder="Team, referral, etc."></div>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-primary" onclick="submitForm()" id="submitBtn">Add Application</button>
+      <button class="btn btn-secondary" onclick="resetForm()">Cancel</button>
+    </div>
+  </div>
+
+  <!-- Filters -->
+  <div class="filters">
+    <input placeholder="Search company, role, notes..." id="searchInput" oninput="renderTable()">
+    <select id="filterStatus" onchange="renderTable()">
+      <option value="All">All Statuses</option>
+      <option>Applied</option><option>OA</option><option>Phone Screen</option><option>Interview</option><option>Offer</option><option>Rejected</option><option>Ghosted</option>
+    </select>
+    <select id="filterRole" onchange="renderTable()">
+      <option value="All">All Roles</option>
+      <option>SDE</option><option>MLE</option><option>Data Scientist</option><option>Research</option><option>Other</option>
+    </select>
+    <select id="sortSelect" onchange="renderTable()">
+      <option value="date-desc">Newest First</option>
+      <option value="date-asc">Oldest First</option>
+      <option value="company-asc">Company A-Z</option>
+      <option value="status-asc">Status Pipeline</option>
+    </select>
+  </div>
+
+  <!-- Table -->
+  <div class="table-wrap">
+    <div style="overflow-x:auto">
+      <table>
+        <thead><tr><th>Company</th><th>Role</th><th>Status</th><th>Date</th><th>Notes</th><th>Actions</th></tr></thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+    <div class="empty hidden" id="emptyState">
+      <div class="icon">📋</div>
+      <div style="font-size:15px;font-weight:500">No applications found</div>
+      <div style="font-size:13px;margin-top:4px">Add your first application or adjust filters</div>
+    </div>
+  </div>
+
+  <div class="footer" id="footerText"></div>
+</div>
+
+<script>
+const STATUSES = ["Applied","OA","Phone Screen","Interview","Offer","Rejected","Ghosted"];
+const STATUS_COLORS = {
+  Applied:{bg:"#DBEAFE",text:"#1E40AF"},
+  OA:{bg:"#E0E7FF",text:"#3730A3"},
+  "Phone Screen":{bg:"#FEF3C7",text:"#92400E"},
+  Interview:{bg:"#FDE68A",text:"#78350F"},
+  Offer:{bg:"#D1FAE5",text:"#065F46"},
+  Rejected:{bg:"#FEE2E2",text:"#991B1B"},
+  Ghosted:{bg:"#F3F4F6",text:"#4B5563"}
+};
+
+let apps = [];
+let editId = null;
+
+function load() {
+  try { const d = localStorage.getItem("jt_apps"); if (d) apps = JSON.parse(d); } catch {}
+  if (!apps.length) {
+    apps = [
+      {id:1,company:"Google",role:"MLE",status:"Interview",date:"2026-03-28",link:"",notes:"L4 role, 2nd round scheduled"},
+      {id:2,company:"Microsoft",role:"SDE",status:"Applied",date:"2026-04-01",link:"",notes:"Azure ML team"},
+      {id:3,company:"Amazon",role:"MLE",status:"OA",date:"2026-03-25",link:"",notes:"OA on April 10"}
+    ];
+  }
+  save();
+}
+
+function save() {
+  try { localStorage.setItem("jt_apps", JSON.stringify(apps)); } catch {}
+  renderStats();
+  renderTable();
+}
+
+function renderStats() {
+  document.getElementById("statTotal").textContent = apps.length;
+  document.getElementById("statActive").textContent = apps.filter(a => !["Rejected","Ghosted"].includes(a.status)).length;
+  document.getElementById("statInterviews").textContent = apps.filter(a => a.status === "Interview").length;
+  document.getElementById("statOffers").textContent = apps.filter(a => a.status === "Offer").length;
+}
+
+function getFiltered() {
+  const q = document.getElementById("searchInput").value.toLowerCase();
+  const fs = document.getElementById("filterStatus").value;
+  const fr = document.getElementById("filterRole").value;
+  const [sortBy, sortDir] = document.getElementById("sortSelect").value.split("-");
+
+  return apps
+    .filter(a => (fs === "All" || a.status === fs) && (fr === "All" || a.role === fr) &&
+      (a.company.toLowerCase().includes(q) || a.role.toLowerCase().includes(q) || (a.notes||"").toLowerCase().includes(q)))
+    .sort((a,b) => {
+      let v = 0;
+      if (sortBy === "date") v = a.date.localeCompare(b.date);
+      else if (sortBy === "company") v = a.company.localeCompare(b.company);
+      else if (sortBy === "status") v = STATUSES.indexOf(a.status) - STATUSES.indexOf(b.status);
+      return sortDir === "desc" ? -v : v;
+    });
+}
+
+function renderTable() {
+  const filtered = getFiltered();
+  const tbody = document.getElementById("tableBody");
+  const empty = document.getElementById("emptyState");
+
+  if (!filtered.length) {
+    tbody.innerHTML = "";
+    empty.classList.remove("hidden");
+    document.getElementById("footerText").textContent = `Showing 0 of ${apps.length} applications`;
+    return;
+  }
+  empty.classList.add("hidden");
+
+  tbody.innerHTML = filtered.map(a => {
+    const c = STATUS_COLORS[a.status];
+    const dateStr = new Date(a.date + "T00:00:00").toLocaleDateString("en-IN", {day:"numeric",month:"short",year:"numeric"});
+    const companyCell = a.link
+      ? `<a href="${escHtml(a.link)}" target="_blank" rel="noopener" class="company-link">${escHtml(a.company)}</a>`
+      : `<span class="company-name">${escHtml(a.company)}</span>`;
+    const statusOpts = STATUSES.map(s => `<option value="${s}"${s===a.status?" selected":""}>${s}</option>`).join("");
+
+    return `<tr>
+      <td>${companyCell}</td>
+      <td style="color:#4B5563">${escHtml(a.role)}</td>
+      <td><select class="status-select" style="background:${c.bg};color:${c.text}" onchange="quickStatus(${a.id},this.value)">${statusOpts}</select></td>
+      <td class="date-cell">${dateStr}</td>
+      <td class="notes-cell">${escHtml(a.notes||"—")}</td>
+      <td><div class="actions">
+        <button class="btn btn-sm btn-edit" onclick="editApp(${a.id})">Edit</button>
+        <button class="btn btn-sm btn-del" onclick="deleteApp(${a.id})">Del</button>
+      </div></td>
+    </tr>`;
+  }).join("");
+
+  document.getElementById("footerText").textContent = `Showing ${filtered.length} of ${apps.length} applications — Data saves automatically`;
+}
+
+function escHtml(s) { const d = document.createElement("div"); d.textContent = s; return d.innerHTML; }
+
+function toggleForm() {
+  const card = document.getElementById("formCard");
+  const btn = document.getElementById("toggleFormBtn");
+  if (card.classList.contains("hidden")) {
+    resetForm();
+    card.classList.remove("hidden");
+    btn.textContent = "✕ Close";
+  } else {
+    card.classList.add("hidden");
+    btn.textContent = "+ Add Application";
+    editId = null;
+  }
+}
+
+function resetForm() {
+  document.getElementById("fCompany").value = "";
+  document.getElementById("fRole").value = "MLE";
+  document.getElementById("fStatus").value = "Applied";
+  document.getElementById("fDate").value = new Date().toISOString().split("T")[0];
+  document.getElementById("fLink").value = "";
+  document.getElementById("fNotes").value = "";
+  document.getElementById("formTitle").textContent = "New Application";
+  document.getElementById("submitBtn").textContent = "Add Application";
+  document.getElementById("formCard").classList.add("hidden");
+  document.getElementById("toggleFormBtn").textContent = "+ Add Application";
+  editId = null;
+}
+
+function submitForm() {
+  const company = document.getElementById("fCompany").value.trim();
+  if (!company) { document.getElementById("fCompany").focus(); return; }
+  const data = {
+    company,
+    role: document.getElementById("fRole").value,
+    status: document.getElementById("fStatus").value,
+    date: document.getElementById("fDate").value,
+    link: document.getElementById("fLink").value.trim(),
+    notes: document.getElementById("fNotes").value.trim()
+  };
+  if (editId !== null) {
+    apps = apps.map(a => a.id === editId ? {...a,...data} : a);
+  } else {
+    apps.push({...data, id: Date.now()});
+  }
+  resetForm();
+  save();
+}
+
+function editApp(id) {
+  const a = apps.find(x => x.id === id);
+  if (!a) return;
+  document.getElementById("fCompany").value = a.company;
+  document.getElementById("fRole").value = a.role;
+  document.getElementById("fStatus").value = a.status;
+  document.getElementById("fDate").value = a.date;
+  document.getElementById("fLink").value = a.link || "";
+  document.getElementById("fNotes").value = a.notes || "";
+  document.getElementById("formTitle").textContent = "Edit Application";
+  document.getElementById("submitBtn").textContent = "Update";
+  document.getElementById("formCard").classList.remove("hidden");
+  document.getElementById("toggleFormBtn").textContent = "✕ Close";
+  editId = id;
+  document.getElementById("formCard").scrollIntoView({behavior:"smooth"});
+}
+
+function deleteApp(id) {
+  if (!confirm("Delete this application?")) return;
+  apps = apps.filter(a => a.id !== id);
+  save();
+}
+
+function quickStatus(id, status) { apps = apps.map(a => a.id === id ? {...a, status} : a); save(); }
+
+function exportCSV() {
+  const rows = [["Company","Role","Status","Date Applied","Job Link","Notes"]];
+  apps.forEach(a => rows.push([a.company, a.role, a.status, a.date, a.link||"", a.notes||""]));
+  const csv = rows.map(r => r.map(c => `"${c.replace(/"/g,'""')}"`).join(",")).join("\n");
+  const blob = new Blob([csv], {type:"text/csv"});
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url; link.download = `job-applications-${new Date().toISOString().split("T")[0]}.csv`;
+  link.click(); URL.revokeObjectURL(url);
+}
+
+// Init
+document.getElementById("fDate").value = new Date().toISOString().split("T")[0];
+load();
+</script>
+</body>
+</html>
